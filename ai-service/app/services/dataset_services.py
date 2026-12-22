@@ -1,3 +1,4 @@
+from datetime import date, datetime
 import os
 import uuid 
 import pandas as pd
@@ -97,7 +98,10 @@ async def execute_dataset_query(dataset_id:str, sql:str):
         rows = result.fetchall()
 
         return [
-            dict(zip(columns, row))
+            {
+                col: val.isoformat() if isinstance(val, (datetime, date)) else val
+                for col, val in zip(columns, row)
+            }
             for row in rows
         ]
     
@@ -146,7 +150,10 @@ async def execute_sql_in_org_db(sql:str):
         rows = sql_result.fetchall()
 
         return [
-            dict(zip(columns, row))
+            {
+                col: val.isoformat() if isinstance(val, (datetime, date)) else val
+                for col, val in zip(columns, row)
+            }
             for row in rows
         ]
 
