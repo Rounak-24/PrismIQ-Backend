@@ -1,35 +1,25 @@
-from typing import Literal, TypedDict, Any
+from typing import Literal, Optional, TypedDict, Any
+from app.agents.sql_agent.models.output_schemas import SQLValidationOutput
 
-class GraphState(TypedDict):
+
+class SQLAgentState(TypedDict):
     session_id: str
 
-    data_source: Literal[
-        "workspace",
-        "uploaded_dataset"
-    ]
-
+    data_source: Literal["workspace","uploaded_dataset"]
     dataset_id: str | None
     schema_context: str
-
     user_question: str
-
-    intent: str
-    confidence: float
 
     main_sql: str | None
     kpi_sql: str | None
 
-    kpi_config: list[dict]
-    chart_config: dict
+    explanation: str
 
-    response: str | None
-    insight_focus: list[str]
-    follow_up_questions: list[str]
-    analysisDescription: str | None
+    main_sql_result: list[dict[str, Any]]
+    kpi_sql_result: list[dict[str, Any]]
 
-    planner_error: str | None
-
-    sql_query_result: list[dict[str, Any]]
-    kpi_result: list[dict[str, Any]]
+    sql_validation: Optional[SQLValidationOutput]
+    retries_count: int
+    max_retries: 3
 
     execution_error: str | None

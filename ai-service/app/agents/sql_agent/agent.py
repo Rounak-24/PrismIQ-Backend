@@ -1,38 +1,27 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
-from app.agents.sql_agent.utils.models import PlannerResponse
-from app.agents.sql_agent.utils.state import GraphState
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
 from langgraph.checkpoint.memory import MemorySaver
-import os
-from dotenv import load_dotenv
-load_dotenv()
+
+from app.agents.sql_agent.utils.edge_fns import route_after_sql_validation
+from app.agents.sql_agent.utils.nodes import execute_sql, failure_node, generate_sql, validate_sql
+from app.agents.sql_agent.utils.state import SQLAgentState
 
 
-llm = ChatGoogleGenerativeAI(
-    model = "gemini-3.6-flash",
-    api_key = os.getenv("GEMINI_API_KEY"),
-)
+graph_builder = StateGraph(SQLAgentState)
 
-sql_planner_llm = llm.with_structured_output(
-    schema = PlannerResponse
-)
+graph_builder.add_node('generate_sql',generate_sql)
+graph_builder.add_node('validate_sql',validate_sql)
+graph_builder.add_node('execute_sql',execute_sql)
+graph_builder.add_node('failure_node',failure_node)
 
+graph_builder.add_edge(START,'generate_sql')
+graph_builder.add_edge('generate_sql','validate_sql')
 
-from app.agents.sql_agent.utils.nodes import plan_query, execute_sql, get_schema_context
+graph_builder.add_conditional_edges('validate_sql', route_after_sql_validation)
 
-agent_builder = StateGraph(GraphState)
-
-agent_builder.add_node("get_schema_context", get_schema_context)
-agent_builder.add_node("plan_query",plan_query)
-agent_builder.add_node("execute_sql",execute_sql)
-
-agent_builder.add_edge(START,"get_schema_context")
-agent_builder.add_edge("get_schema_context","plan_query")
-agent_builder.add_edge("plan_query","execute_sql")
-agent_builder.add_edge("execute_sql", END)
+graph_builder.add_edge('execute_sql',END)
+graph_builder.add_edge('failure_node', END)
 
 
 checkpointer = MemorySaver()
 
-agent = agent_builder.compile(checkpointer=checkpointer)
-
+sql_agent = graph_builder.compile(checkpointer=checkpointer)

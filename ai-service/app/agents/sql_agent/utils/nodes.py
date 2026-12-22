@@ -1,10 +1,12 @@
-from app.agents.sql_agent.utils.state import GraphState
-from app.agents.sql_agent.utils.models import PlannerResponse
-from app.agents.sql_agent.prompts.sql_agent_prompt import sql_agent_prompt
-from app.agents.sql_agent.agent import sql_planner_llm
-from app.services.dataset_services import execute_dataset_query, execute_sql_in_org_db
-from app.utils.serialize_data import make_json_serializable
+from langsmith import traceable
+from app.agents.llm.openai_llm import openai
+from app.agents.sql_agent.models.output_schemas import SQLGenerationOutput, SQLValidationOutput
+from app.agents.sql_agent.prompts.sql_generation_prompt import SQL_GENERATION_PROMPT
+from app.agents.sql_agent.prompts.sql_validation_prompt import VALIDATION_PROMPT
+from app.agents.sql_agent.utils.state import SQLAgentState
 from langchain.messages import SystemMessage, HumanMessage
+
+from app.services.dataset_services import execute_dataset_query, execute_sql_in_org_db
 
 
 kpi_store = [
@@ -19,81 +21,84 @@ kpi_store = [
     "Total_Conversions"
 ]
 
-async def get_schema_context(state:GraphState):
-    schema_context = state.get("schema_context")
+@traceable(name="generate_sql_fn")
+async def generate_sql(state:SQLAgentState):
+    sql_validation = state['sql_validation']
 
-    if (schema_context==None): raise Exception.add_note("Schema context is missing")
-    else: return state
-
-async def plan_query(state:GraphState):
-
-    system_prompt = sql_agent_prompt
-    user_prompt = f""" 
-        DATASET SCHEMA: {state.get("schema_context")}
-        USER QUESTION: {state.get("user_question")}
-        KPI STORE: {kpi_store}
+    user_prompt = f"""
+            user question: {state['user_question']}
+            schema_context: {state['schema_context']}
+            kpi_context: {kpi_store}
     """
 
-    response:PlannerResponse = await sql_planner_llm.ainvoke(
-        [
-            SystemMessage(
-                content = system_prompt
-            ),
-            HumanMessage(
-                content =  user_prompt
-            )
-        ]
-    )
+    retries_count = state['retries_count']
 
-    return {
-        **state,
-        "intent": response.intent,
-        "confidence": response.confidence,
-        "response":response.response,
+    if sql_validation and (sql_validation.is_valid==False):
+        retry_context = f"""
+        Your previous SQL query was rejected.
 
-        "main_sql": response.mainSql,
-        "kpi_sql": response.kpiSql,
+        Rejection reason:
+        {state['sql_validation']['reason']}
 
-        "kpi_config": [
-            kpi.model_dump()
-            for kpi in response.kpis
-        ],
+        Generate a corrected SQL query.
+        Ensure that it is a read-only SELECT query.
+        """
 
-        "chart_config": response.chart.model_dump(),
-        "insight_focus": response.insightFocus,
-        "follow_up_questions": response.followUpQuestions,
-        "execution_error": response.error,
-        "analysisDescription": response.analysisDescription
+        user_prompt = f"""
+            user question: {state['user_question']}
+            schema_context: {state['schema_context']}
+            kpi_context: {kpi_store}
+            {retry_context}
+        """
+
+        retries_count += 1
+
+    response = await openai.with_structured_output(SQLGenerationOutput).ainvoke([
+        SystemMessage(content=SQL_GENERATION_PROMPT), HumanMessage(content=user_prompt)
+    ])
+
+    return { 
+        'main_sql':response.get('main_sql'), 
+        'kpi_sql':response.get('kpi_sql'), 
+        'explanation':response.get('explanation'),
+        'retries_count': state["retries_count"] + (1 if retry_context else 0)
     }
 
-async def execute_sql(state:GraphState):
-    data_source = state.get("data_source")
-    kpi_sql = state.get("kpi_sql")
-    main_sql = state.get("main_sql")
-    dataset_id = state.get("dataset_id")
+
+@traceable(name="validate_sql_fn")
+async def validate_sql(state:SQLAgentState):
+    user_prompt = f"Validate the following SQLs:\n{state['main_sql']}\n{state['kpi_sql']}"
+
+    response = await openai.with_structured_output(SQLValidationOutput).ainvoke([
+        SystemMessage(content=VALIDATION_PROMPT),
+        HumanMessage(content=user_prompt)
+    ])
+
+    return { 'sql_validation':response.model_dump() }
+
+
+@traceable(name="execute_sql_fn")
+async def execute_sql(state:SQLAgentState):
+    data_source = state['data_source']
+    dataset_id = state['dataset_id']
+
+    main_sql = state['main_sql']
+    kpi_sql = state['kpi_sql']
 
     main_sql_result = None
-    kpi_result = None
+    kpi_sql_result = None
 
-    if data_source=="uploaded_dataset":
+    match data_source:
+        case 'uploaded_dataset':
+            if main_sql : main_sql_result =  await execute_dataset_query(dataset_id,main_sql)
+            if kpi_sql : kpi_sql_result = await execute_dataset_query(dataset_id,kpi_sql)
 
-        if (main_sql!=None):
-            main_sql_result = await execute_dataset_query(dataset_id,main_sql)
-        if (kpi_sql!=None):
-            kpi_result = await execute_dataset_query(dataset_id,kpi_sql)
+        case 'workspace':
+            if main_sql : main_sql_result =  await execute_sql_in_org_db(main_sql)
+            if kpi_sql : kpi_sql_result = await execute_sql_in_org_db(kpi_sql)
 
-    else:
+    return { main_sql_result, kpi_sql_result }
 
-        if (main_sql!=None):
-            raw_res = await execute_sql_in_org_db(main_sql)
-            main_sql_result = make_json_serializable(raw_res)
 
-        if (kpi_sql!=None):
-            raw_res = await execute_sql_in_org_db(kpi_sql)
-            kpi_result = make_json_serializable(raw_res)
-
-    return {
-        **state,
-        "sql_query_result": main_sql_result,
-        "kpi_result": kpi_result
-    }
+async def failure_node(state:SQLAgentState):
+    return { 'execution_error': 'SQL generation has been failed.The generated SQL failed validation after the maximum retry attempts.'}
