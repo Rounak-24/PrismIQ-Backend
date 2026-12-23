@@ -1,12 +1,12 @@
 from bullmq import Worker, Job
+from app.models.workflow_data_models import Initworkflow, WorkflowResponse
 from app.queues.query.query_queue import QUERY_QUEUE
 from app.queues.query.query_queue import QueueJobData, remove_job
-from app.agents.sql_agent.agent import agent
-from app.agents.sql_agent.utils.state import GraphState
 from app.config.redis import REDIS_URL
 from app.services.pubsub import publish_ai_message
-from app.utils.serialize_data import serialize_GraphState_to_MessageModel
+from app.utils.serialize_data import serialize_WorkflowResponse_to_MessageModel
 import asyncio
+from app.workflows.workflow import run_workflow
 
 
 async def send_error_to_client(session_id:str, err):
@@ -20,22 +20,16 @@ async def process_query(job: Job, token:str):
         job_data = job.data
         print(f"Processing job for session_id: {job_data["session_id"]}, job_id: {job.id}")
         
-        state:GraphState = GraphState(
+        workflow_data = Initworkflow(
             session_id = job_data["session_id"],
-            data_source = job_data["data_source"],  
+            data_source = job_data["data_source"],
             dataset_id = job_data["dataset_id"],
-            schema_context = job_data["schema_context"],    
-            user_question = job_data["user_question"]
+            schema_context = job_data["schema_context"],
+            user_message = job_data["user_question"]
         )
-        
-        config = {
-            "configurable": {
-                "thread_id": job_data["session_id"]
-            }
-        }
 
         try:
-            ai_response:GraphState = await agent.ainvoke(state, config=config)
+            ai_response = await run_workflow(workflow_data)
             # print(ai_response)
             return ai_response
 
@@ -50,12 +44,13 @@ async def process_query(job: Job, token:str):
         raise e
 
 
-async def publish_and_produce_response(job: Job, result: GraphState):
+async def publish_and_produce_response(job: Job, result: WorkflowResponse):
     try:
         job_data:QueueJobData = job.data
         session_id = job_data["session_id"]
+        if (result.sql_execution_error or result.analytics_execution_error): raise e
         
-        serialized_data = serialize_GraphState_to_MessageModel(result)
+        serialized_data = serialize_WorkflowResponse_to_MessageModel(result)
         # print(f"data serialized after work completion",serialized_data,"\n\n")
         await publish_ai_message(serialized_data)
         print(f"Job completed for {session_id}")

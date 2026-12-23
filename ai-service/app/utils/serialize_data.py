@@ -5,6 +5,8 @@ from app.agents.sql_agent.utils.state import GraphState
 from datetime import datetime, timezone, date
 from typing import TypedDict, Any
 
+from app.models.workflow_data_models import WorkflowResponse
+
 class FinalKPIResult(TypedDict):
     label: str
     unit: str
@@ -24,19 +26,19 @@ def serialize_SocketData_to_MessageModel(socket_data:SocketData)->MessageModel:
     )
     
 
-def serialize_GraphState_to_MessageModel(state:GraphState)->MessageModel:
+def serialize_WorkflowResponse_to_MessageModel(response:WorkflowResponse)->MessageModel:
     
-    kpi_config_arr = state.get("kpi_config")
-    follow_up_questions = state.get("follow_up_questions")
-    chart = state.get("chart_config")
+    kpi_config_arr = response.kpis
+    follow_up_questions = response.follow_up_questions
+    chart = response.chart_config
 
     dashboard_data_dict = None
 
     if (len(kpi_config_arr)!= 0) and chart is not None:
         print("inside loop")
 
-        main_sql_result = state.get("sql_query_result")
-        kpi_result = state.get("kpi_result")
+        main_sql_result = response.sql_query_result
+        kpi_result = response.kpi_result
         final_kpi_result:list[dict[str,Any]] = []
 
         for kpi_config in kpi_config_arr:
@@ -56,9 +58,9 @@ def serialize_GraphState_to_MessageModel(state:GraphState)->MessageModel:
 
         print(final_kpi_result)
         dashboard_data = DashboardModel(
-            title = state.get("analysisDescription"),
-            insightFocus = state.get("insight_focus"),
-            chart = state.get("chart_config"),
+            title = response.analysis_description,
+            insightFocus = response.insight_focus,
+            chart = response.chart_config,
             kpis = final_kpi_result,
             chart_data = main_sql_result
         )
@@ -66,11 +68,11 @@ def serialize_GraphState_to_MessageModel(state:GraphState)->MessageModel:
         dashboard_data_dict = dashboard_data.model_dump()
 
     message_data = MessageModel(
-        sessionId = state.get("session_id"),
+        sessionId = response.session_id,
         senderType = MESSAGE_SENDER_AI,
         senderName = None,
         sentAt = datetime.now(timezone.utc),
-        content = state.get("response") or state.get("planner_error"), 
+        content = response.message,
         dashboard = dashboard_data_dict,
         follow_up_questions = follow_up_questions
     )

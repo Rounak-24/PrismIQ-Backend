@@ -26,9 +26,9 @@ async def generate_sql(state:SQLAgentState):
     sql_validation = state['sql_validation']
 
     user_prompt = f"""
-            user question: {state['user_question']}
-            schema_context: {state['schema_context']}
-            kpi_context: {kpi_store}
+        user question: {state['user_question']}
+        schema_context: {state['schema_context']}
+        kpi_context: {kpi_store}
     """
 
     retries_count = state['retries_count']
