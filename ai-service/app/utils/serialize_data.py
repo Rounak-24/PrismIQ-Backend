@@ -1,7 +1,6 @@
 from app.models.message_model import MessageModel, MESSAGE_SENDER_AI, MESSAGE_SENDER_USER
 from app.models.dashboard_model import DashboardModel
 from app.models.socket_data_model import SocketData
-from app.agents.sql_agent.utils.state import GraphState
 from datetime import datetime, timezone, date
 from typing import TypedDict, Any
 

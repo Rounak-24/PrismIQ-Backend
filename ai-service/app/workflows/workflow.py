@@ -4,7 +4,7 @@ from langchain.messages import HumanMessage
 
 from app.models.workflow_data_models import Initworkflow, WorkflowResponse
 from app.workflows.utils.edge_fns import route_after_planner, route_after_sql_node
-from app.workflows.utils.nodes import general_query_agent_node, planner_agent_node, sql_agent_node
+from app.workflows.utils.nodes import analytics_agent_node, general_query_agent_node, planner_agent_node, sql_agent_node
 from app.workflows.utils.state import ParentWorkflowState
 
 
@@ -13,6 +13,7 @@ workflow_builder = StateGraph(ParentWorkflowState)
 workflow_builder.add_node('planner_node', planner_agent_node)
 workflow_builder.add_node('sql_node', sql_agent_node)
 workflow_builder.add_node('general_query_node', general_query_agent_node)
+workflow_builder.add_node('analytics_node', analytics_agent_node)
 
 workflow_builder.add_edge(START, 'planner_node')
 
