@@ -9,6 +9,7 @@ class SQLAgentState(TypedDict):
     dataset_id: str | None
     schema_context: str
     user_question: str
+    user_question_explanation: str | None
 
     main_sql: str | None
     kpi_sql: str | None
@@ -20,6 +21,6 @@ class SQLAgentState(TypedDict):
 
     sql_validation: Optional[SQLValidationOutput]
     retries_count: int
-    max_retries: 3
+    max_retries: int
 
     execution_error: str | None

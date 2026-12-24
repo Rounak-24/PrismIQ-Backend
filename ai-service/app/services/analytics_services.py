@@ -83,4 +83,4 @@ org_db = {
 }
 
 def get_org_db_schema()->str:
-    return org_db.get("schema_context")
+    return f"Table name:uploaded_data\nSchema Context:{org_db.get("schema_context")}"

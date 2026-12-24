@@ -61,7 +61,7 @@ async def dump_file_to_db(local_filepath:str)-> DumpedDBoutput:
 
         output_data = DumpedDBoutput(
             dataset_id = dataset_id,
-            schema_context = str(schema_context),
+            schema_context = f"Table name:uploaded_data\nSchema Context:{str(schema_context)}",
             row_count = row_count,
             columns = columns
         )
