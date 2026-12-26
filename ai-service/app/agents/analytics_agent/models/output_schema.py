@@ -12,5 +12,3 @@ class AnalyticsAgentOutput(BaseModel):
 
     chart_config: ChartConfig
     kpis: list[KPIConfig]
-
-    confidence: float = Field(lt=1,gt=0)

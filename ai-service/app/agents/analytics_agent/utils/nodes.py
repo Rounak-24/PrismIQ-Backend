@@ -18,6 +18,7 @@ async def analytics_node(state:AnalyticsAgentState):
     MAIN SQL RESULTS: {json.dumps(state['main_sql_result'], default=str, indent=2)}
     KPI SQL RESULTS: {json.dumps(state['kpi_sql_result'], default=str, indent=2)}
     Data Source: {state['data_source']}
+    Resolved user question: {state['resolved_user_question']}
     """
 
     response:AnalyticsAgentOutput = await openai.with_structured_output(AnalyticsAgentOutput).ainvoke([
@@ -27,15 +28,13 @@ async def analytics_node(state:AnalyticsAgentState):
     summary_with_recommendations = f"Summery:{response.summary}\nRecommendations:{response.business_recommendations}"
 
     return {
-        "confidence": response.confidence,
-
         "kpis": [
             kpi.model_dump()
             for kpi in response.kpis
         ],
 
-        "messages": [AIMessage(content=summary_with_recommendations)] if response.summary or response.business_recommendations else messages,
-        "chart_config": response.chart.model_dump(),
-        "insight_focus": response.insightFocus,
-        "follow_up_questions": response.followUpQuestions,
+        "messages": [AIMessage(content=summary_with_recommendations if response.business_recommendations else response.summary)],
+        "chart_config": response.chart_config.model_dump(),
+        "insight_focus": response.insight_focus,
+        "follow_up_questions": response.follow_up_questions,
     }

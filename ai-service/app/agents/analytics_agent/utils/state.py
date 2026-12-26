@@ -6,6 +6,7 @@ class AnalyticsAgentState(TypedDict):
     session_id: str
     messages: Annotated[list[BaseMessage], add_messages]
     data_source: Literal["workspace","uploaded_dataset"]
+    resolved_user_question: str | None
 
     kpis: list[dict]
     chart_config: dict
@@ -17,5 +18,3 @@ class AnalyticsAgentState(TypedDict):
     main_sql_result: list[dict[str, Any]]
     kpi_sql_result: list[dict[str, Any]]
     sql_explanation: str
-
-    execution_error: str | None
