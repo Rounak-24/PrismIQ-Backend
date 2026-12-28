@@ -23,6 +23,7 @@ async def answer_node(state:QueryAgentState):
         *state['messages'],
         HumanMessage(content=f"""
             user question: {state['messages'][-1].content},
+            Resolved user question: {state['resolved_user_question']},
             user intent: {state['intent']},
             intent reasoning: {state['intent_reason']},
         """)

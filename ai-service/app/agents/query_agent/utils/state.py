@@ -7,4 +7,5 @@ class QueryAgentState(TypedDict):
     intent: Literal["sql","write","update","delete","direct","ambiguous"]
     intent_reason: str
     messages: Annotated[list[BaseMessage], add_messages]
+    resolved_user_question: str
     follow_up_questions: list[str]
