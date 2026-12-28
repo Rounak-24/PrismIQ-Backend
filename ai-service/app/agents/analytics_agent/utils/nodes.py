@@ -25,7 +25,7 @@ async def analytics_node(state:AnalyticsAgentState):
         SystemMessage(ANALYTICS_PROMPT), *messages, HumanMessage(content=user_prompt)
     ])
 
-    summary_with_recommendations = f"Summery:{response.summary}\nRecommendations:{response.business_recommendations}"
+    message_to_user = f"{response.message}\n{response.business_recommendations}" if response.business_recommendations else response.message
 
     return {
         "kpis": [
@@ -33,8 +33,11 @@ async def analytics_node(state:AnalyticsAgentState):
             for kpi in response.kpis
         ],
 
-        "messages": [AIMessage(content=summary_with_recommendations if response.business_recommendations else response.summary)],
+        "messages": [AIMessage(content=message_to_user)],
         "chart_config": response.chart_config.model_dump(),
         "insight_focus": response.insight_focus,
         "follow_up_questions": response.follow_up_questions,
+        "analytics_title": response.title,
+        "analytics_summary": response.summary,
+        "business_recommendations": response.business_recommendations,
     }

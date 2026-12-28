@@ -6,6 +6,7 @@ from app.agents.analytics_agent.models.chart_and_kpi_models import KPIConfig, Ch
 class AnalyticsAgentOutput(BaseModel):
     title: str = Field(description="Title of the analysis")
     summary: str | None = Field(description="brief summary about the analysis")
+    message: str | None = Field(description="Conversational response answering the user's question, to be displayed to the user")
     insight_focus: list[str] = Field(description="Insights involved in the analysis")
     follow_up_questions: list[str]
     business_recommendations: str | None

@@ -14,6 +14,8 @@ class AnalyticsAgentState(TypedDict):
     analytics_title: str
     insight_focus: list[str]
     follow_up_questions: list[str]
+    business_recommendations: str | None
+    analytics_summary: str | None
 
     main_sql_result: list[dict[str, Any]]
     kpi_sql_result: list[dict[str, Any]]

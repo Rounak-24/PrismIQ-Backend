@@ -49,12 +49,12 @@ Do not recommend a chart when the data is insufficient.
 ### 5. Analysis Title
 Generate a concise, descriptive title that captures the primary objective or subject of the analysis. Keep it relevant to the user's query and analytical findings. Avoid generic titles and unnecessary details.
 
+### 7. KPIs
+Generate presentation configurations for the provided KPI results, including meaningful labels, appropriate value formats, and concise descriptions. Use only the supplied KPI data, preserve KPI keys and values, and never invent or modify metrics.
+
 ### 6. FOLLOW-UP QUESTIONS
 Generate relevant questions that allow the user to
 explore the current analytical subject further.
-
-### 7. KPIs
-Generate presentation configurations for the provided KPI results, including meaningful labels, appropriate value formats, and concise descriptions. Use only the supplied KPI data, preserve KPI keys and values, and never invent or modify metrics.
 
 Questions should:
 - Be relevant to the current analysis.
@@ -62,6 +62,8 @@ Questions should:
 - Avoid repeating the current question.
 - Be answerable using the available database schema.
 
+### 8. MESSAGE
+Generate a conversational, user-facing response to answer the user's analytical question. Explain important findings. This response will be displayed to the user and stored in conversation history.
 
 IMPORTANT RULES
 
