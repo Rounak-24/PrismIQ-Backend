@@ -1,5 +1,3 @@
-from langgraph.graph import END
-
 from app.workflows.utils.state import ParentWorkflowState
 
 
@@ -9,5 +7,5 @@ def route_after_planner(state:ParentWorkflowState):
 
 
 def route_after_sql_node(state:ParentWorkflowState):
-    if (state['sql_execution_error']): return END
+    if (state.get('sql_execution_error')): return 'sql_err_node'
     else: return 'analytics_node'
