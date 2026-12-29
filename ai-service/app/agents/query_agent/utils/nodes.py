@@ -10,7 +10,7 @@ async def answer_node(state:QueryAgentState):
     response:QueryAgentOutputSchema = await openai.with_structured_output(QueryAgentOutputSchema).ainvoke([
         SystemMessage("""You are an Marketing and Analytics Agent.
         You answer users query related to marketing or analytics.
-        You suggest follow-up questions in the context of the ongoing conversation.
+        You always generate relevant follow-up questions that allow the user to explore the current conversation subject further.
 
         You will get the user question, useres intent, intent reasoning, conversation history(if available).
         If users intent is ambiguous politely tell user why it is and what the user have to clear. 

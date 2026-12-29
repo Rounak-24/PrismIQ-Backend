@@ -107,4 +107,4 @@ async def execute_sql(state:SQLAgentState):
 
 
 async def failure_node(state:SQLAgentState):
-    return { 'execution_error': f'SQL generation has been failed.The generated SQL failed validation after the maximum retry attempts.\nReason:{state['sql_validation'].reason}'}
+    return { 'execution_error': f'The generated SQL failed validation after the maximum retry attempts.\nReason:{state['sql_validation'].reason}'}
