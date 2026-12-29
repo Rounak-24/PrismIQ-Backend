@@ -48,7 +48,6 @@ async def publish_and_produce_response(job: Job, result: WorkflowResponse):
     try:
         job_data:QueueJobData = job.data
         session_id = job_data["session_id"]
-        if (result.sql_execution_error or result.analytics_execution_error): raise e
         
         serialized_data = serialize_WorkflowResponse_to_MessageModel(result)
         # print(f"data serialized after work completion",serialized_data,"\n\n")

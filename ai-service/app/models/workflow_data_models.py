@@ -4,28 +4,24 @@ from pydantic import BaseModel
 
 class Initworkflow(BaseModel):
     session_id: str
-    data_source: Literal["workspace","uploaded_dataset"]
-    dataset_id: str | None
+    data_source: Literal["workspace","uploaded_dataset"] = None
+    dataset_id: str = None
     user_message: str
-    schema_context: str
+    schema_context: str = None
 
 
 class WorkflowResponse(BaseModel):
-    message: str | None
-
+    message: str
     session_id: str
-    intent: Literal["query","sql","write","update","delete"]
-    intent_reason: str
-    resolved_sql_question: str | None
-    confidence: float
-   
-    kpis: list[dict] | None
-    chart_config: dict | None
-    analytics_title: str | None
-    insight_focus: list[str]
-    follow_up_questions: list[str]
-    sql_explanation: str | None
-    main_sql_result: list[dict[str, Any]]
-    kpi_sql_result: list[dict[str, Any]]
-    sql_execution_error: str | None
-    analytics_execution_error: str | None
+
+    analytics_title: str | None = None
+    analytics_summary: str | None = None
+    business_recommendations: str | None = None
+    kpis: list[dict] | None = None
+    chart_config: dict | None = None
+    insight_focus: list[str] | None = None
+
+    follow_up_questions: list[str] | None = None
+
+    main_sql_result: list[dict[str,Any]] | None = None
+    kpi_sql_result: list[dict[str,Any]] | None = None

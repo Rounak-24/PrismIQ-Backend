@@ -17,6 +17,7 @@ class ChartConfig(BaseModel):
 class DashboardModel(BaseModel):
     title: str
     summary: str
+    business_recommendations: str | None = None
     insightFocus: list[str] = []
     kpis: list[dict] = []
     chart: ChartConfig
